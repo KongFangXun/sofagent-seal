@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "scope": {
+    "include": ["src/**"],
+    "exclude": ["**/*.test.ts"],
+    "tasks": [{ "id": "task-1", "paths": ["docs/**"] }]
+  },
+  "read": {
+    "sensitive": [".env[\\w.-]*$", "*.pem", "*.key", "id_rsa", "id_ed25519", "credentials(\\.\\w+)?$", "*.pfx", "*.p12"],
+    "readAllow": ["docs/**"]
+  },
+  "write": { "protectedPaths": ["package.json", ".github/**"] },
+  "network": { "hosts": ["registry.npmjs.org"] },
+  "tool": { "manifestFile": "seal-tools.json", "requireManifest": false },
+  "output": { "requireAttribution": false, "ownerId": "" },
+  "data": { "classes": [{ "name": "internal", "paths": ["docs/**"], "blockedTo": [] }] },
+  "auth": { "mandates": [], "credentials": [] },
+  "cadence": { "maxCallsPerMinute": 120, "maxTokensPerTask": 200000 },
+  "approval": { "mode": "always-ask" },
+  "inject": { "maxBytes": 48000 },
+  "config": { "shieldPaths": [], "rulerPaths": [] },
+  "memory": { "keys": [] },
+  "identity": { "identities": [] },
+  "delegate": { "maxDepth": 2 },
+  "trigger": { "registry": [] }
+}

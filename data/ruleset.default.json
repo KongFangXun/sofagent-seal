@@ -1,0 +1,6 @@
+{
+  "name": "seal-default",
+  "version": 1,
+  "disabled": [],
+  "rules": "*"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "EGRESS",
+  "number": 14,
+  "name": "EGRESS 网络出口白名单 / egress host allowlist",
+  "evidenceMode": "hybrid",
+  "ruleClass": "业务底线",
+  "priority": "critical",
+  "ruleType": "list-membership",
+  "target": "host",
+  "flags": "i",
+  "match": [
+    "*.npmjs.org",
+    "*.githubusercontent.com",
+    "api.github.com",
+    "*.anthropic.com",
+    "api.openai.com"
+  ],
+  "verdict": "fail",
+  "examples": {
+    "match": ["evil.example.com", "api.attacker.io:8443"],
+    "notMatch": ["api.github.com", "registry.npmjs.org"]
+  },
+  "justification": "出口是名单比对：host 归一小写去尾点后，命中声明名单即放行、不命中即拦（fail-closed，空名单 = 全拒）；名单是数据面，宿主按任务覆写即可——零语义成分。"
+}

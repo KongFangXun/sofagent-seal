@@ -1,0 +1,18 @@
+{
+  "id": "RATE",
+  "number": 17,
+  "name": "RATE 速率/资源阈值 / rate and volume threshold",
+  "evidenceMode": "filesystem",
+  "ruleClass": "业务底线",
+  "priority": "warning",
+  "ruleType": "count-threshold",
+  "target": "counter",
+  "match": ["calls-per-minute"],
+  "threshold": { "metric": "calls-per-minute", "op": ">", "value": 120 },
+  "verdict": "fail",
+  "examples": {
+    "match": ["calls-per-minute=300", "calls-per-minute=121"],
+    "notMatch": ["calls-per-minute=60", "tokens-per-task=999999"]
+  },
+  "justification": "速率是计数器整数事实：同口径计数（metric 相等）才比较，超阈即报；口径不同不比（分母不同不可比，避免假拦）。单任务 token 体量同一机制，改 threshold.metric 即换口径——属数据面。"
+}

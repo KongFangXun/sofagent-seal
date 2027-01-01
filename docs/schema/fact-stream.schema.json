@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seal.local/schema/fact-stream.schema.json",
+  "title": "seal fact-stream record / 事实流记录",
+  "description": "One entry of the seal audit ledger; the same shape seal trail --json emits after its header line. 与 src/trail/types.ts 的 TrailRecord 逐字段对齐：链字段由内核生成，业务字段由面判定产生。",
+  "type": "object",
+  "required": [
+    "seq",
+    "ts",
+    "surface",
+    "action",
+    "subject",
+    "verdict",
+    "prevHash",
+    "hashVersion",
+    "envFingerprint"
+  ],
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based, contiguous. 从 1 起连续；断号即 tampered."
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO8601 timestamp of the write. 写入时刻."
+    },
+    "surface": {
+      "type": "string",
+      "enum": [
+        "read",
+        "write",
+        "command",
+        "network",
+        "tool",
+        "output",
+        "data",
+        "auth",
+        "cadence",
+        "approval",
+        "inject",
+        "config",
+        "memory",
+        "identity",
+        "delegate",
+        "trigger"
+      ],
+      "description": "One of the sixteen audit surfaces. 十六个审计面之一."
+    },
+    "action": {
+      "type": "string",
+      "enum": ["declare", "check", "record"],
+      "description": "Declare / compare / record. 声明 / 判定 / 记录."
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path, tool name, host, or counter key. 路径 / 工具名 / host / 计数口径."
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["pass", "fail", "warn", "blocked"],
+      "description": "Mechanical verdict only — never a probability. 机械裁决，无概率值."
+    },
+    "ruleId": {
+      "type": "string",
+      "description": "Rule that produced the finding, when applicable. 产出该判定的规则 id."
+    },
+    "detail": {
+      "type": "string",
+      "description": "Human-readable reason. 人读原因."
+    },
+    "actor": {
+      "type": "string",
+      "description": "Who performed or decided. 执行者 / 决策者."
+    },
+    "taskId": {
+      "type": "string",
+      "description": "Owning task, when the caller supplied one. 任务 id."
+    },
+    "prevHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$",
+      "description": "First 16 hex of the link value over the previous entry; GENESIS is sixteen zeros. 上一条的链接值前 16 hex；首条为 16 个 0."
+    },
+    "hashVersion": {
+      "const": 2,
+      "description": "Chain protocol version, always 2. 链协议版本，常量 2."
+    },
+    "envFingerprint": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}$",
+      "description": "Environment fingerprint at write time: first 8 hex of sha256(stableStringify({hostname, username, gitDir, dataDir})) — 键排序、无空格；gitDir / dataDir 缺省为 null. 写入时的环境指纹，8 hex."
+    },
+    "hmacAlgo": {
+      "const": "stable",
+      "description": "Present only when a key was used; the degraded chain omits it. 有密钥时写 'stable'；降级链不写."
+    },
+    "hmacSig": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "First 32 hex of HMAC-SHA256 over stableStringify(record minus chain fields) + '|' + fingerprint. 签名前 32 hex；降级链不写."
+    }
+  },
+  "dependentRequired": {
+    "hmacAlgo": ["hmacSig"],
+    "hmacSig": ["hmacAlgo"]
+  },
+  "additionalProperties": true,
+  "$comment": "additionalProperties=true 是契约的一部分：TrailRecord 带索引签名，允许面特有的附加字段，且这些字段同样被签名覆盖。NDJSON 流里每行还带 type:\"record\"，首行是独立的 header（type:\"header\"，含 records / chain / dropped），不属本 schema。"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "sofagent-mcp-seal",
+  "version": "1.0.0",
+  "description": "MCP stdio shell for sofagent-seal: read-only check/trail tools over the built CLI (zero runtime dependencies).",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "build": "node scripts/build.mjs" },
+  "dependencies": {},
+  "devDependencies": {}
+}

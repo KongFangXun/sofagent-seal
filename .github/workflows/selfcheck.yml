@@ -1,0 +1,126 @@
+name: gate
+
+# 仓内自检：跨文件一致性 + toy 演示判定。
+# 文档规范校验不在本仓 CI 内。
+# In-repo gate: cross-file consistency and the toy demo. Doc-style linting is not part of this
+# repo's CI.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  consistency:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 提交号检查要能读到历史；默认 fetch-depth: 1 会把旧 hash 判成「不存在」。
+          # Full history, otherwise the changelog commit check reports false negatives.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          # 本仓实际下限是 Node 24，与 package.json 的 engines 一致：
+          # npm test 直跑 .ts（Node 20 报 ERR_UNKNOWN_FILE_EXTENSION，297 条一条跑不了），
+          # 且 matches-path 的 I3 断言用到 (?-i:…) 修饰组（Node 22 的 V8 报 Invalid group，实测 pass 296 / fail 1）。
+          node-version: "24"
+          cache: npm
+      - name: 安装依赖（package-lock 为准）
+        run: npm ci
+      - name: 构建 dist
+        run: node scripts/build.mjs
+      # 不只看 rc：Node 的 test runner 在「一个测试文件都没匹配到」时 rc 仍为 0 且 fail 0，
+      # 那是假绿。所以额外硬断言 tests 计数 >0 且 fail 为 0。
+      # rc alone is not enough: with zero matched files the runner still exits 0 with "fail 0".
+      # **只认 runner 末尾的汇总块**：此前 grep 全输出任取一行，测试体内 print 一行「# tests 1」
+      # 就能喂出假绿。汇总块 = 输出里最后一段连续的 ℹ/# 键值行，六键 tests/pass/fail/skipped/cancelled/todo 必须齐。
+      # skipped 必须 = 0（与 cancelled / todo 同口径，fail-closed）：此前写「占比 ≤20%」，比例没有求值位——
+      # 仓内零 skip 用法，20% 是凭空送的预算；且比例可被稀释：全仓 301 条 test.skip + 新增 1500 条空壳
+      # test('f',()=>{}) → tests 1801 · pass 1500 · skipped 301 = 16.7%，分项和恒等，三锁全无效（对抗复核实测）。
+      # 绝对计数不写死（changelog §2：以当轮读数为准）；pass 不设下限，由分项和 + skipped=0 兜。
+      # 临时件零残留：mkdtemp 不配 t.after 就往系统临时根漏（实测每跑一次漏 10 件，累计 440）。
+      # 判据用行为不用静态 grep——harness 与各测试自建的 mkdtempSync 是合法的，「跑完不残留」才是闸。
+      - name: 行为与规则断言（npm test · 汇总块六键齐 · fail 0 · skipped/cancelled/todo 0 · 临时件零残留）
+        # TMPDIR 归一尾斜杠；tee 目标不得落在被计数的系统临时根（`/tmp/seal-test.out` 自身就匹配 `^seal-`，CI 自红）
+        run: |
+          : "${TMPDIR:=/tmp}"
+          TMPDIR="${TMPDIR%/}/"
+          # tee 目标避开被计数的系统临时根：CI 用 RUNNER_TEMP；本地无此变量时 mktemp 到 $TMPDIR 但前缀不匹配 `^seal-`
+          if [ -n "${RUNNER_TEMP:-}" ]; then OUT="$RUNNER_TEMP/seal-test.out"; else OUT="$(mktemp -t selfcheck-XXXXXX).out"; fi
+          before=$(ls "$TMPDIR" 2>/dev/null | grep -c '^seal-' || true)
+          npm test 2>&1 | tee "$OUT"
+          test ${PIPESTATUS[0]} -eq 0
+          after=$(ls "$TMPDIR" 2>/dev/null | grep -c '^seal-' || true)
+          if [ "$after" -gt "$before" ]; then
+            echo "::error::npm test 往系统临时根漏了 $((after - before)) 件临时件（mkdtemp 须配 t.after 清理）："
+            ls -d "$TMPDIR"/seal-* 2>/dev/null | head -20 >&2
+            rm -rf "$TMPDIR"/seal-*
+            exit 1
+          fi
+          echo "npm test 临时件：before $before · after $after（零残留）"
+          OUT="$OUT" node -e '
+            const lines = require("fs").readFileSync(process.env.OUT, "utf8").split("\n");
+            const kv = /^(\u2139|#) (\S+) (\S+)$/;
+            const KEYS = ["tests", "pass", "fail", "skipped", "cancelled", "todo"];
+            // 从末尾往前扫：空行跳过，遇到键值行就收，遇到非键值行即停——这一段就是 runner 汇总块。
+            // 汇总块里还有 suites / duration_ms 等键，不能见它们就停。
+            const sum = {};
+            for (let i = lines.length - 1; i >= 0; i--) {
+              const s = lines[i].trim();
+              if (!s) continue;
+              const m = s.match(kv);
+              if (!m) break;
+              if (KEYS.includes(m[2]) && !(m[2] in sum)) sum[m[2]] = m[3];
+            }
+            for (const k of KEYS) {
+              if (!(k in sum)) { console.error(`::error::汇总块缺键 ${k}（实得 ${JSON.stringify(sum)}）：runner 未真正收尾`); process.exit(1); }
+              // 按原文判非负整数：Number("-0") 是 -0，`-0 < 0` 为 false 会漏
+              if (!/^\d+$/.test(sum[k])) { console.error(`::error::汇总块键 ${k} 非非负整数：${sum[k]}`); process.exit(1); }
+              sum[k] = Number(sum[k]);
+            }
+            if (sum.tests <= 0) { console.error("::error::断言未真正执行（tests 计数为 0）"); process.exit(1); }
+            if (sum.fail !== 0) { console.error("::error::存在失败断言 fail=" + sum.fail); process.exit(1); }
+            if (sum.cancelled !== 0) { console.error("::error::有测试被中断 cancelled=" + sum.cancelled); process.exit(1); }
+            if (sum.todo !== 0) { console.error("::error::有未实现的测试 todo=" + sum.todo + "（不该进主干）"); process.exit(1); }
+            if (sum.skipped !== 0) { console.error(`::error::有测试被跳过 skipped=${sum.skipped}（仓内零 skip 用法；要跳就删掉或标 todo 另议，不许静默 skip）`); process.exit(1); }
+            // 分项之和须等于 tests：不等说明汇总被伪造或 runner 异常收尾（pass 100 / tests 301 / skipped 0 这种「静默丢测试」）
+            const parts = sum.pass + sum.fail + sum.skipped + sum.cancelled + sum.todo;
+            if (parts !== sum.tests) { console.error(`::error::汇总块分项之和 ${parts} ≠ tests ${sum.tests}：有测试既没过也没记跳过`); process.exit(1); }
+            console.log(`npm test 汇总块：tests ${sum.tests} · pass ${sum.pass} · fail ${sum.fail} · skipped ${sum.skipped}`);
+          '
+      - name: 跨文件一致性（引用 / 表格 / 提交号 / README 路径）
+        run: node scripts/check-consistency.mjs
+
+      # 跨仓同文（家族门面 AGENTS.md §5）：本仓 AGENTS.md §2 须与门面逐字相同。CI 克隆不到兄弟仓，只能钉门面 §2 的 sha256；
+      #   判据相关各仓钉**同一个值**——任一仓漂移即本仓红，各仓钉值不同即有人没同批改。四仓同批改 §2 时须同批换此值（所有者批准）。
+      #   行数须 ≥8：空对空 sha 相等会把「没写」判成「一致」。
+      - name: 跨仓同文——AGENTS §2 逐字相同（钉 sha256）
+        run: |
+          sec() { awk '/^## 2\./,/^## 3\./{if(/^## 3\./)exit;print}' AGENTS.md; }
+          n=$(sec | wc -l); [ "$n" -ge 8 ] || { echo "AGENTS.md §2 行数异常（实得 $n，期望 ≥8）：抽段失效或节被删"; exit 1; }
+          h=$(sec | sha256sum | cut -d' ' -f1)
+          [ "$h" = "5702bb90da039c1f9dfd94f45ffd3fed3bbe97c4f5a95785451577e761715f59" ] || { echo "AGENTS.md §2 与门面不同文（sha256=${h}）：须与门面 AGENTS.md §2 逐字相同，改红线须所有者批准并同批改四仓"; exit 1; }
+          echo "跨仓同文 OK：AGENTS.md §2 sha256 与门面一致"
+
+  toy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # toy 演示要跑 dist/cli.js，所以这一格同样需要 Node 与构建产物。
+      # The toy demo drives dist/cli.js, so this job needs Node and a build too.
+      # 与 consistency 格统一用 Node 24（engines 同值），不让同一 CI 里存在两个 Node 版本。
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: node scripts/build.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 演示可跑
+        run: python3 toy/run.py
+      - name: 演示判定（七步 + TOTAL + 无失败字样）
+        run: bash scripts/toy-check.sh
+

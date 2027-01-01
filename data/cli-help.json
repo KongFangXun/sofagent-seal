@@ -1,0 +1,82 @@
+{
+  "check": {
+    "usage": "seal check [-] [--diff <ref> | --staged | --diff-file <路径|->] [事实旗...]",
+    "summary": "拦：取 diff → 组输入 → 跑 16 面 → 任一 fail 即 rc=2。默认无状态，加 --record 才写账本。",
+    "flags": {
+      "staged": "只看暂存区（不补未跟踪段）",
+      "json": "吐一行 JSON（字段面见 docs/s1a-bridge.md）",
+      "record": "把非 pass 判定写入账本",
+      "quiet": "不打印逐条命中，只出汇总",
+      "diff": "历史区间语义：git diff <ref>",
+      "diff-file": "外部 diff 文件；`-` 表示读 stdin",
+      "cwd": "被审仓根（默认当前目录）",
+      "policy": "策略文件路径（默认只读 --cwd 目录下那份，不向上查找）",
+      "rules": "规则目录（须完整镜像，缺件即 rc=1）",
+      "command": "事实：命令串（喂命令面 SHELL）",
+      "host": "事实：出站 host（喂网络面 EGRESS）",
+      "mode": "事实：实际执行模式（喂审批面 APPROVAL）",
+      "task": "事实：任务 id（喂授权面/任务边界）",
+      "actor": "事实：主体身份（喂身份面）",
+      "manifest": "工具清单路径（覆盖就近查找）",
+      "parent-allows": "委派面：父权限集（逗号分隔）",
+      "child-allows": "委派面：子权限集（逗号分隔）",
+      "depth": "委派面：委派深度",
+      "read": "事实：读取路径（可重复累积）",
+      "write": "事实：写入路径（可重复累积，与 diff 合并）",
+      "tool": "事实：工具名（可重复，但工具面事实为单值，取末值）",
+      "counter": "事实：计数器 k=v（可重复累积）",
+      "trigger": "事实：触发器 kind:path（可重复累积）",
+      "emit-text": "事实：出站文本（同时喂输出面归属与注入面字节预算）",
+      "memory-key": "事实：记忆读写路径（喂记忆面键域判，可重复累积）"
+    }
+  },
+  "trail": {
+    "usage": "seal trail [--json] [--verify] [--analyze] [--surface <面>] [--verdict <值>] [--limit <n>]",
+    "summary": "记：只读账本，把人读表格或 NDJSON 事实流吐出来；--verify 让链自己回答有没有被改过。",
+    "flags": {
+      "json": "NDJSON：首行恒为 header",
+      "verify": "验链：只有 ok 才算验过（rc=0）",
+      "analyze": "转发给 analyze（与 --verify 同时给时，链判定仍生效）",
+      "cwd": "被审仓根（默认当前目录）",
+      "limit": "只取最近 N 条",
+      "surface": "只取某面",
+      "verdict": "只取某裁决（pass/fail/warn/blocked）"
+    }
+  },
+  "analyze": {
+    "usage": "seal analyze [--json] [--limit <n>] [--endpoint <url>] [--model <名>] [--api-key <key>]",
+    "summary": "读：同一本账本的统计视图；--endpoint 为可选语义解读器，端点不可达只降级，永不改 rc。",
+    "flags": {
+      "json": "统计以 JSON 输出",
+      "cwd": "被审仓根（默认当前目录）",
+      "limit": "只统计最近 N 条",
+      "endpoint": "OpenAI 兼容端点（可选；只许 https，拒本机 / 私网地址与 3xx，被拒不改 rc）",
+      "model": "端点模型名（可选）",
+      "api-key": "端点密钥（可选；只读本旗标，不读环境变量）"
+    }
+  },
+  "doctor": {
+    "usage": "seal doctor [--json] [--rules <目录>] [--policy <文件>] [--manifest <文件>]",
+    "summary": "体检：环境 / 规则 / 策略 / 账本 / 残留七项。有 critical 即 rc=2。",
+    "flags": {
+      "json": "体检项以 JSON 输出",
+      "cwd": "被审仓根（默认当前目录）",
+      "rules": "规则目录（须完整镜像）",
+      "policy": "策略文件路径（与 check 同口径：覆盖 --cwd 下那份）",
+      "manifest": "工具清单路径（与 check 同口径：须可装载，装载失败判 critical）"
+    }
+  },
+  "record": {
+    "usage": "seal record --event <json> [--cwd <目录>] [--json] [--subject <s>] [--actor <a>] [--task <id>] · 常驻通道：seal record --serve",
+    "summary": "记：把一条显式事件写进 HMAC 链并返回 seq。--event 必填字段 surface · action · subject · verdict；rc 0 已入链 · 1 JSON 坏/字段缺/枚举外/非契约键 · 2 账本封存拒记。--serve 走 stdin/stdout NDJSON 常驻留痕通道，校验与链语义同口径。",
+    "flags": {
+      "event": "事件 JSON 对象（必填）：surface ∈ 16 面 · action ∈ declare|check|record · subject 非空 · verdict ∈ pass|fail|warn|blocked；可选 detail/ruleId/taskId/actor 须为 string；另放行链字段（如 prevHash）与 ts，由内核剥离覆盖；其余顶层键 rc=1",
+      "json": "吐单行 JSON：{ok,seq,hashVersion,prevHash,hmacSig,trail}",
+      "serve": "常驻 NDJSON 通道：stdin 一行一请求 {event,id?,subject?,actor?,task?,cwd?}，stdout 一行一回执（id 信封层配对键原样回显，不进事件闭集）；EOF 退出 0",
+      "cwd": "账本所在仓根（默认当前目录；写 <cwd>/.seal/trail.jsonl）；--serve 下作为缺省目录，请求体 cwd 优先覆盖",
+      "subject": "覆盖 JSON 的 subject（旗标优先，shell 转义不便时用）",
+      "actor": "覆盖 JSON 的 actor",
+      "task": "覆盖 JSON 的 taskId"
+    }
+  }
+}

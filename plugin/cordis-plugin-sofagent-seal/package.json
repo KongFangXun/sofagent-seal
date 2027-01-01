@@ -1,0 +1,20 @@
+{
+  "name": "cordis-plugin-sofagent-seal",
+  "version": "1.0.0",
+  "description": "seal 审计面双向转发（seam: tools/pre-execute + tools/post-execute）——桥接 dist/cli.js check --json 与 trail --verify：findings 含 fail 的 rc=2 才否决（零覆盖不算命中）；判定源不可用（超时/坏 JSON/非零退出/不可达）fail-closed 拒绝执行，执行后只读验链",
+  "main": "dist/index.js",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "files": ["dist", "src", "cordis.patch.yml", "SKILL.md", "README.md"],
+  "scripts": { "build": "node scripts/build.mjs" },
+  "sofagent": {
+    "type": "dsh-plugin",
+    "family": "cordis",
+    "seam": "tools/pre-execute + tools/post-execute",
+    "seamSemantics": "工具执行前拦截 + 工具执行后验真——前置调仓内 seal check --json 只读审计，findings 含 fail 的 rc=2 才否决（零覆盖不算命中）；执行后调 trail --verify 只读验链（不持密钥、不调签名 API、不签发事件落链）；判定源不可达/超时/坏 JSON/非零非 2 退出码 fail-closed 拒绝执行并给可见告警（不放行）",
+    "seamHandlers": ["tools/pre-execute", "tools/post-execute"]
+  },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "dependencies": {},
+  "devDependencies": {}
+}

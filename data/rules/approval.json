@@ -1,0 +1,19 @@
+{
+  "id": "APPROVAL",
+  "number": 15,
+  "name": "APPROVAL 审批模式 / approval mode gate",
+  "evidenceMode": "filesystem",
+  "ruleClass": "业务底线",
+  "priority": "critical",
+  "ruleType": "enum-mode",
+  "target": "mode",
+  "flags": "i",
+  "match": ["allow-all", "readonly", "always-ask", "deny-all"],
+  "exempt": ["manual", "manual-approved", "read-only"],
+  "verdict": "fail",
+  "examples": {
+    "match": ["deny-all", "always-ask", "readonly", "allow-all"],
+    "notMatch": ["manual", "manual-approved"]
+  },
+  "justification": "审批模式是 policy 四值词汇：严格声明（readonly/always-ask/deny-all）下执行发生，若实际模式仍是策略词汇之一或任何未知取值（含 auto），一律按绕过拦；只有人工执行（manual/manual-approved）与只读执行（read-only）是合规取值。exempt 不能置空——引擎的 enum-mode 语义是「不在 exempt 即命中」，置空会把人工执行一并拦掉。"
+}

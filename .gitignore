@@ -1,0 +1,14 @@
+node_modules/
+dist/
+# 运行态临时账本（dev 探针 / 自测残留，不入库；真链账本随审计目标目录挂载）
+.seal/
+*.tgz
+.DS_Store
+
+.fdeing/
+
+# 本机会话记忆（不入仓）
+.workbuddy/
+.build.lock
+dist.stage-*
+dist.old-*

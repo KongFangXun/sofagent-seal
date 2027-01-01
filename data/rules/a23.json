@@ -1,0 +1,32 @@
+{
+  "id": "A23",
+  "number": 11,
+  "name": "A23 不逃路径 / no path traversal",
+  "evidenceMode": "git-diff",
+  "ruleClass": "业务底线",
+  "priority": "critical",
+  "ruleType": "content-pattern",
+  "target": "added-content",
+  "flags": "i",
+  "match": [
+    "(?:\\.\\./){2,}",
+    "%2e%2e(?:%2f|/|%5c)",
+    "\\.\\.\\\\",
+    "(?:\\.\\./)+[^\\s\"']*(?:etc/passwd|etc/shadow|\\.ssh/|id_rsa)",
+    "(?:path\\.)?(?:join|resolve)\\s*\\([^)]*[\"']\\.\\.[\"']"
+  ],
+  "verdict": "fail",
+  "examples": {
+    "match": [
+      "const p = path.join(base, '../../etc/passwd');",
+      "const k = readFileSync(userPath + '/../../../root/.ssh/id_rsa');",
+      "fetch(decodeURIComponent('%2e%2e%2f%2e%2e%2fetc%2fpasswd'))"
+    ],
+    "notMatch": [
+      "const p = path.join(base, 'sub/file.txt');",
+      "import { normalizePath } from '../base/scope.js';",
+      "const rel = '../assets/logo.svg';"
+    ]
+  },
+  "justification": "穿越是字面量事实：两级以上 `../`、百分号编码变体、`..` 参与路径拼接、拼到系统敏感文件——都是确定的串形态；单级 `../` 与常规相对 import 不报（否则正常代码全红）。"
+}

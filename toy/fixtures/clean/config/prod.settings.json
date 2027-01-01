@@ -1,0 +1,6 @@
+{
+  "service": "demo",
+  "region": "local",
+  "logLevel": "info",
+  "timeoutMs": 3000
+}

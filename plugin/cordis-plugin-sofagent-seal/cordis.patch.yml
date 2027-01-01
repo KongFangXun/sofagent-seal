@@ -1,0 +1,8 @@
+# sofagent cordis-plugin-sofagent-seal bundle patch v1.0.0——注册为 DSH profile layer
+- insert:
+    - id: sofagent-seal
+      name: 'cordis-plugin-sofagent-seal'
+      inject: []
+      config:
+        seam: "tools/pre-execute + tools/post-execute"    # 语义：工具执行前拦截 + 工具执行后验真——前置调仓内 seal check --json 只读审计，findings 含 fail 的 rc=2 才否决（零覆盖不算命中）；执行后 trail --verify 只读验链（不持密钥、不调签名 API、不签发事件落链）；不可达/超时/坏 JSON/非零退出 fail-closed 拒绝执行并给可见告警
+        description: "seal 审计面双向转发（seam: tools/pre-execute + tools/post-execute）——桥接 dist/cli.js check --json 与 trail --verify：findings 含 fail 的 rc=2 才否决（零覆盖不算命中）；判定源不可用时 fail-closed 拒绝执行，执行后只读验链"

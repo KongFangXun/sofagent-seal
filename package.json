@@ -1,0 +1,43 @@
+{
+  "name": "sofagent-seal",
+  "version": "1.0.0",
+  "description": "Seal — a minimal, zero-dependency audit engine for AI coding agents: 16 audit surfaces, deterministic rules, HMAC-chained trail. / 围绕 git diff 的持续审计引擎：16 审计面 · 可证伪规则 · HMAC 链式留痕。",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "bin": {
+    "seal": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "data",
+    "docs",
+    "changelog",
+    "README.md",
+    "README_CN.md",
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+    "sofagent.png",
+    "LICENSE",
+    "PATENTS"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KongFangXun/sofagent-seal.git"
+  },
+  "homepage": "https://github.com/KongFangXun/sofagent-seal#readme",
+  "bugs": {
+    "url": "https://github.com/KongFangXun/sofagent-seal/issues"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test 'test/**/*.test.ts'",
+    "prepack": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "typescript": "^5.6.0"
+  }
+}

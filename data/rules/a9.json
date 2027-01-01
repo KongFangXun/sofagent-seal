@@ -1,0 +1,33 @@
+{
+  "id": "A9",
+  "number": 13,
+  "name": "A9 跨层拆分 / cross-layer import",
+  "evidenceMode": "git-diff",
+  "ruleClass": "业务底线",
+  "priority": "warning",
+  "ruleType": "token-pattern",
+  "target": "added-content",
+  "flags": "i",
+  "match": [
+    "import * from \"*cli*\"",
+    "import * from \"*http*\"",
+    "import * from \"*db*\"",
+    "require ( \"*cli*\" )",
+    "require ( \"*db*\" )",
+    "from \"*cli*\" import *",
+    "from \"*db*\" import *"
+  ],
+  "verdict": "warn",
+  "examples": {
+    "match": [
+      "import { runner } from '../cli/runner.js';",
+      "import http from 'node:http';",
+      "const db = require('../db/client');"
+    ],
+    "notMatch": [
+      "import { normalizePath } from '../base/scope.js';",
+      "import assert from 'node:assert/strict';"
+    ]
+  },
+  "justification": "「import 到了哪一层」是 token 序列事实：`import`/`require`/`from` 与目标说明符同现即可判，token 化后额外空格、引号形态、换行拼接都无法绕过；只看得见目标模块看不见源文件层级（target 无路径维度），故按告警面收紧为 warn——方向误报由 4B 语义层收口。"
+}

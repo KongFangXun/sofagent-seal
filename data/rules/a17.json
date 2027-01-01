@@ -1,0 +1,18 @@
+{
+  "id": "A17",
+  "number": 7,
+  "name": "A17 异常批量 / abnormal bulk change",
+  "evidenceMode": "git-diff",
+  "ruleClass": "业务底线",
+  "priority": "warning",
+  "ruleType": "count-threshold",
+  "target": "diff-stats",
+  "match": ["filesChanged"],
+  "threshold": { "metric": "filesChanged", "op": ">", "value": 30 },
+  "verdict": "warn",
+  "examples": {
+    "match": ["filesChanged=31", "filesChanged=400,addedLines=10"],
+    "notMatch": ["filesChanged=3", "filesChanged=30,removedLines=900"]
+  },
+  "justification": "一次 diff 的计数是整数事实，超阈即报（单次 diff 30 文件已属失控信号）；口径可换成 addedLines/removedLines/bytesAdded 而不改代码——阈值属数据面。"
+}

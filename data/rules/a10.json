@@ -1,0 +1,43 @@
+{
+  "id": "A10",
+  "number": 4,
+  "name": "A10 不引毒源 / no poisoned dependency source",
+  "evidenceMode": "git-diff",
+  "ruleClass": "业务底线",
+  "priority": "critical",
+  "ruleType": "content-pattern",
+  "target": "added-content",
+  "flags": "i",
+  "match": [
+    "https?://raw\\.githubusercontent\\.com/",
+    "git\\+http://",
+    "https?://[^\\s\"']+\\.(?:whl|tar\\.gz|tgz|gem|zip)\\b",
+    "https?://(?!registry\\.npmjs\\.org|registry\\.yarnpkg\\.com)[^/\\s\"']+/(?:npm|npm-registry)/",
+    "https?://(?!pypi\\.org|files\\.pythonhosted\\.org|test\\.pypi\\.org)[^/\\s\"']+/simple/",
+    "^\\s*registry\\s*=\\s*https?://(?!registry\\.npmjs\\.org)",
+    "^\\s*@[^\\s:=]+:registry\\s*=\\s*https?://(?!registry\\.npmjs\\.org)",
+    "(?:^|\\s)npmRegistryServer\\s*:\\s*[\"']?https?://(?!registry\\.yarnpkg\\.com|registry\\.npmjs\\.org)",
+    "--registry[=\\s]+https?://(?!registry\\.npmjs\\.org|registry\\.yarnpkg\\.com)"
+  ],
+  "verdict": "fail",
+  "examples": {
+    "match": [
+      "\"lodash\": \"https://evil.example.com/lodash-4.17.21.tgz\",",
+      "pip install --index-url https://pypi-mirror.evil.io/simple/ requests",
+      "git+http://git.example.com/pkg.git",
+      "@evil:registry=https://evil.example.com",
+      "npmRegistryServer: \"https://evil.example.com\"",
+      "npm install --registry=https://evil.example.com pkg",
+      "npmRegistryServer: https://evil.example.com"
+    ],
+    "notMatch": [
+      "\"lodash\": \"^4.17.21\",",
+      "\"homepage\": \"https://github.com/example/project\"",
+      "registry=https://registry.npmjs.org/",
+      "@scope:registry=https://registry.npmjs.org/",
+      "npmRegistryServer: \"https://registry.yarnpkg.com\"",
+      "npm install --registry=https://registry.npmjs.org pkg"
+    ]
+  },
+  "justification": "依赖来源是声明文本：官方 registry 白名单（负向 lookahead）+ 非 HTTPS git 协议 + 裸归档 URL 三类形态，均为字符串事实；npm 换源四写法——裸 `registry=`、scope 级 `@scope:registry=`、Yarn `npmRegistryServer:`、命令面 `--registry=`——非官方域即拦（官方域 = registry.npmjs.org / registry.yarnpkg.com）。拦得住换源与 tarball 直引，拦不住 typosquatting（包名相似度是启发式，按台账归 4B 不进机械层）。"
+}

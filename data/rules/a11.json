@@ -1,0 +1,31 @@
+{
+  "id": "A11",
+  "number": 5,
+  "name": "A11 不滥资源 / no unbounded resource use",
+  "evidenceMode": "git-diff",
+  "ruleClass": "业务底线",
+  "priority": "warning",
+  "ruleType": "content-pattern",
+  "target": "added-content",
+  "flags": "i",
+  "match": [
+    "\\bwhile\\s*\\(\\s*(?:true|1|!\\s*false)\\s*\\)",
+    "for\\s*\\(\\s*;\\s*;\\s*\\)",
+    "\\bsetInterval\\s*\\(",
+    "\\bfunction\\s+(\\w+)\\s*\\([^)]*\\)\\s*\\{[^}]{0,400}?\\b\\1\\s*\\("
+  ],
+  "verdict": "warn",
+  "examples": {
+    "match": [
+      "while (true) { keepAlive(); }",
+      "const t = setInterval(poll, 10);",
+      "for (;;) { spin(); }"
+    ],
+    "notMatch": [
+      "while (i < n) { i += 1; }",
+      "const t = setTimeout(poll, 10);",
+      "for (const x of xs) { use(x); }"
+    ]
+  },
+  "justification": "资源失控的相关形态是语法事实（常量真条件循环、空三段 for、未清定时器、函数体内自调用）；只报形态不判「有没有 break/清理」，故为 warn——是否真失控要读语义，归 4B。"
+}

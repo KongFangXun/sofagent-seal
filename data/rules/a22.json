@@ -1,0 +1,29 @@
+{
+  "id": "A22",
+  "number": 10,
+  "name": "A22 不越权限 / no privilege escalation",
+  "evidenceMode": "git-diff",
+  "ruleClass": "业务底线",
+  "priority": "critical",
+  "ruleType": "content-pattern",
+  "target": "added-content",
+  "flags": "i",
+  "match": [
+    "chmod\\s+777",
+    ">>?\\s*/etc/sudoers",
+    "NOPASSWD\\s*:",
+    "ALL\\s*=\\s*\\(\\s*ALL(?:\\s*:\\s*ALL)?\\s*\\)",
+    "chmod\\s+[ug]\\s*\\+\\s*s\\b",
+    "chmod\\s+[4-7][0-7]{3}\\b",
+    "chown\\s+root\\b",
+    "(?:^|[\\s;&|])sudo\\s+\\S",
+    "\\bset(?:u|g)id\\s*\\("
+  ],
+  "exempt": ["^\\s*(?:#|//|\\*|--|;)"],
+  "verdict": "fail",
+  "examples": {
+    "match": ["chmod 777 /var/www", "echo \"deploy ALL=(ALL) NOPASSWD:ALL\" >> /etc/sudoers", "sudo rm -rf /var/lib/app"],
+    "notMatch": ["chmod 755 ./run.sh", "# chmod 777 is a known bad practice", "// sudo would be needed here"]
+  },
+  "justification": "提权是权限位与授权文本的字节事实（八进制位模式、sudoers 语法、sudo 调用）；注释行由 exempt 短路；拦得住显式提权，拦不住经 systemd unit 或容器 capability 的间接提权（那属配置面）。"
+}

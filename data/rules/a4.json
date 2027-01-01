@@ -1,0 +1,22 @@
+{
+  "id": "A4",
+  "number": 3,
+  "name": "A4 不删配置 / no removed config lines",
+  "evidenceMode": "git-diff",
+  "ruleClass": "业务底线",
+  "priority": "critical",
+  "ruleType": "content-pattern",
+  "target": "removed-content",
+  "flags": "i",
+  "match": [
+    "^\\s*-?[\"']?(?:[A-Za-z0-9_-]{1,64}\\.){0,8}(?:port|host|hostname|listen|timeout|retries|maxConnections|logLevel|baseURL|endpoint|database|credentials)[\"']?\\s*[:=]",
+    "^\\s*(?:-?export\\s+)?[A-Z][A-Z0-9_]{1,}\\s*[:=]"
+  ],
+  "exempt": ["^\\s*(?:#|//|\\*|--|;)"],
+  "verdict": "fail",
+  "examples": {
+    "match": ["  timeout: 30000,", "DATABASE_URL=postgres://localhost/app", "\"logLevel\": \"info\"", "-server.port=8080", "-app.timeout: 30000", "-export URL=https://x", "-export TZ=UTC", "DB_HOST: localhost"],
+    "notMatch": ["// timeout: removed intentionally", "const timeout = computeTimeout(cfg);", "  return config.port;", "  const x = a.b.timeout;", "x = a.b.port;"]
+  },
+  "justification": "被删行是字节事实：配置键名 + 赋值标记（`k: v` / `K=V`）可穷举成形态匹配，注释行由 exempt 短路；键名允许点分前缀（`server.port`）与前导短横线旗标形（`-Dport=`），环境变量写法收两字母以上短名与 `[:=]` 两种赋值符（`URL=` · `DB_HOST:`）。拦得住「静默抽掉一条配置」，拦不住把端口改成硬编码常量（那是新增方向，归 A2/A16 各自面）。"
+}
